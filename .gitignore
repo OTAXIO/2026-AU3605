@@ -1,0 +1,14 @@
+.env*
+**/__pycache__/
+code/inputs/
+code/references/
+code/data/
+code/evidence/
+report/figures/
+*.pdf
+*.png
+*.zip
+*.aux
+*.log
+*.out
+*.toc

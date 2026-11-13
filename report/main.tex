@@ -1,0 +1,34 @@
+% !TeX program = xelatex
+% Overleaf: compiler XeLaTeX, main document main.tex.
+\documentclass[UTF8,a4paper,11pt,fontset=fandol]{ctexart}
+\usepackage[top=2.1cm,bottom=2.1cm,left=2.1cm,right=2.1cm]{geometry}
+\usepackage[cmex10]{amsmath}
+\usepackage{amssymb,graphicx,booktabs,longtable,float,array}
+\usepackage{caption,placeins,listings,xcolor,hyperref}
+\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,
+ ItalicFont=lmroman10-italic.otf,SlantedFont=lmroman10-italic.otf]
+\setmonofont{lmmono10-regular.otf}[AutoFakeBold=1.5,AutoFakeSlant=0.2]
+\DeclareFontShape{OMX}{cmex}{m}{n}{<-> cmex10}{}
+\hypersetup{colorlinks=true,linkcolor=blue!40!black,citecolor=blue!40!black,urlcolor=blue!40!black}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\linespread{1.1}
+\setcounter{tocdepth}{1}
+\lstset{language=Python,basicstyle=\small\ttfamily,breaklines=true,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ frame=single,rulecolor=\color{black!20}}
+\newcommand{\studentname}{}
+\newcommand{\studentid}{}
+\newcommand{\img}[3][\linewidth]{%
+ \begin{figure}[H]\centering\includegraphics[width=#1]{figures/#2.pdf}%
+ \caption{#3}\end{figure}}
+\title{数字图像处理与模式分析\\课程大作业一\\[0.3em]
+\large 基于边界灰度聚类的阈值选择：算法复现与实验评述}
+\author{姓名：\underline{\makebox[2.8cm]{\studentname}}\quad
+学号：\underline{\makebox[3.3cm]{\studentid}}}
+\date{2026年11月8日}
+\begin{document}
+\maketitle
+\input{sections/body.tex}
+\end{document}
