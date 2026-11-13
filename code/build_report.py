@@ -38,7 +38,13 @@ def main():
             f"{100*x['mask_change_at_paper_t']:.2f}\\%"] for x in rows[:6]],'lrrrr')
     table('native_results',['图像','尺寸','Otsu','Kapur','边界均值','主峰','样本数'],
           [[NAMES[x['name']],rf"{x['width']}\,$\times$\,{x['height']}",x['otsu'],x['kapur'],
-            number(x['boundary_mean']),int(x['boundary_peak']),x['sample_count']] for x in rows[8:]],'lrrrrrr')
+            number(x['boundary_mean']),int(x['boundary_peak']),x['sample_count']]
+           for x in rows if x['id'].startswith('native_') and x['id']!='native_disks'],'lrrrrrr')
+    table('canvas_vs_paper',['对应场景','Canvas 实测 O/K/B','原文报告 O/K/B','边界阈值差'],
+          [[NAMES[x['name']],f"{x['otsu']}/{x['kapur']}/{x['boundary_mean']:.2f}",
+            f"{x['paper_otsu']}/{x['paper_kapur']}/{x['paper_boundary']}",
+            f"{x['delta_boundary']:+.2f}"]
+           for x in rows if x['id'] in ('native_girl','native_baboon')],'lrrr')
     table('ct_results',['来源与图像','$T$','$t_1$','$t_2$','$t_3$','样本数'],
           [[('论文图版 ' if r['id'].startswith('paper') else '课程原图 ')+NAMES[r['id'].split('_')[1]],
             r['T'],number(r['t1']),number(r['t2']),number(r['t3']) if r['t3'] else '--',r['samples']]
@@ -83,7 +89,8 @@ def main():
            for x in matched if x['id'] in ['paper_girl','paper_nerve','paper_tissue','native_handwriting']],'lrrrrr')
     table('inputs',['编号','图像','来源','尺寸'],
           [[f"P{i+1}" if i<8 else f"N{i-7}",NAMES[x['name']],
-            '论文内嵌图版' if i<8 else '课程图像压缩包',rf"{x['size'][0]}\,$\times$\,{x['size'][1]}"]
+            ('论文内嵌图版' if i<8 else ('本地补充' if x['name']=='disks' else
+              'Canvas 同内容：'+x['canvas_filename'])),rf"{x['size'][0]}\,$\times$\,{x['size'][1]}"]
            for i,x in enumerate(manifest)],'llll')
     evidence=CODE.parent/'evidence'/'repeatability.json'
     repeat=json.loads(evidence.read_text(encoding='utf8')) if evidence.exists() else {}
@@ -92,9 +99,13 @@ def main():
     max_matched=max(matched,key=lambda x:abs(float(x['delta'])))
     max_mask=max(matched,key=lambda x:float(x['change']))
     body=BODY.replace('@@REPEAT@@',verified).replace(
-        '@@PAIRED@@', f'全部 16 幅图中，同边中点相对零点的最大阈值绝对偏移为 '
+        '@@PAIRED@@', f'全部 {len(rows)} 幅图中，同边中点相对零点的最大阈值绝对偏移为 '
         f'{abs(float(max_matched["delta"])):.2f} 个灰度级，最大掩膜变化比例为 '
         f'{100*float(max_mask["change"]):.2f}'+r'\%。')
+    body=body.replace('@@LOCAL_EXTRA@@',
+        r'\paragraph{本地补充图。} 本地包另有圆片图 \texttt{40.gif}，不在 Canvas 发布包内。其结果单列，只用于观察非均匀背景下的二值分割。'+'\n'
+        +r'\img[0.85\linewidth]{seg_native_disks}{本地补充圆片图；不计入七幅 Canvas 图。}'
+        if any(x['id']=='native_disks' for x in rows) else '')
     cases=[]
     observations={
         'girl':'人物面部、帽檐和背景形成不同强度的边界。边界均值比 Otsu 低，因而白色区域略有扩大。主峰落在 67，与均值相差较大，说明纹理图像的全部边界灰度并未形成理想的单一窄峰。',
@@ -105,7 +116,6 @@ def main():
         'tissue':'组织图的背景占比大，整体直方图集中在较高灰度。边界均值 196.30 接近原文 194，主峰 193 也接近，但均值并不自动排除所有背景纹理。该图的灰度分布密集，几个灰度级的变化仍可能影响可见的小结构。',
     }
     for name in ['girl','baboon','goldhill','characters','nerve','tissue']:
-        r=next(x for x in rows if x['id']=='paper_'+name)
         main_width=r'0.86\linewidth' if name=='tissue' else r'\linewidth'
         reference_width=r'0.65\linewidth' if name=='tissue' else r'0.88\linewidth'
         cases.append(r'\clearpage\subsection{'+NAMES[name]+r'的二值分割对比}'+'\n'+
@@ -118,22 +128,22 @@ def main():
 
 
 BODY=r'''
-\noindent\textbf{实验概况。} 本实验复现 Wang 与 Bai（2003）的边界灰度阈值选择方法\cite{wang}。对论文的 8 幅分割图版和课程提供的 8 幅图像，比较二值及 CT 多阈值分割，观察门限改变后边界样本、阈值和掩膜如何变化。用同一组网格边上的零点与中点取样隔离插值作用，并用论文图 24 的四幅图版和具有已知真值的合成图考察噪声条件。
+\noindent\textbf{实验概况。} 本实验复现 Wang 与 Bai（2003）的边界灰度阈值选择方法\cite{wang}。以 Canvas 发布的七幅实验图为主，比较二值及 CT 多阈值分割。论文内嵌图版另作原文对照；以相同网格边上的零点与中点取样隔离插值作用，并用图 24 图版及有真值的合成图考察噪声影响。
 
-\noindent\textbf{主要结果。} 固定 $T=40$ 时，6 幅论文二值图的边界均值与原文阈值的平均绝对差为 5.98 个灰度级。在 $T\in[40,200]$ 内，课程指纹的阈值极差仅为 1.74，论文神经细胞则达到 51.78，表明稳定性取决于筛选后保留的边界类别。仅用零交叉还会明显改变部分图像的灰度统计。上述结果支持按边界灰度选阈值的可行性，同时限定其门限稳定性；原始图像与作者完整参数的缺失仍限制了与原文的精确对应。
+\noindent\textbf{主要结果。} 固定 $T=40$ 时，Canvas 的 Lena 和狒狒边界均值阈值为 109.58、124.22，分别比原文报告高 19.58、2.22 个灰度级。头部 CT 得到两个阈值，腿部 CT 得到三个阈值，两幅图的最高灰度区均可辨认出骨结构。在 $T\in[40,200]$ 内，课程指纹的阈值极差为 1.74，补充实验中的论文神经细胞图版达到 51.78，说明门限稳定性与图像及保留的边界有关。
 
 \tableofcontents
 \clearpage
 \section{实验任务与材料}
-课程要求包括：复现论文算法；对论文图像开展相同阈值分割并与原文比较；评述结果可重复性、不同梯度门限下的最优阈值及分割变化；讨论能否仅依靠梯度或零交叉检测边缘并计算边缘灰度均值。本报告按这四项要求组织。
+课程要求包括复现论文算法、运行分割并对照原文结果、评述可重复性与不同梯度门限下的阈值和分割变化，以及讨论能否仅依靠梯度或零交叉估计边缘灰度均值。11 月 4 日的课堂补充说明要求以发放的图像开展实验，再和论文结果对照。
 
 \subsection{图像来源与比较边界}
-课程压缩包含 Lena、狒狒、指纹、头部 CT、腿部 CT、圆片、手写文字和米粒共 8 幅图。其中 Lena、狒狒及两幅 CT 与论文中的场景对应，但尺寸、亮度和对比度并不完全相同。论文的 Goldhill、印刷文字、神经细胞和神经组织未作为独立原图提供。为覆盖论文全部主要分割实验，本实验从 PDF 的原始内嵌图像提取图 5、6、18、21，按确定的像素坐标裁出 8 幅输入，并对课程原图另做完整实验。
+Canvas 附件《课程大作业一实验图像PRLetter.zip》包含 Lena、狒狒、指纹、头部 CT、腿部 CT、手写文字和米粒七幅图。对 Canvas 附件逐文件计算 SHA-256，七幅图与本次输入一一匹配；本地文件名虽不同，内容相同。Lena、狒狒及两幅 CT 与论文场景对应，但并非相同数字图像。为对照原文，另从 PDF 内嵌图像提取图 5、6、18、21 的八幅图版；Goldhill、印刷文字、神经细胞和神经组织在 Canvas 包中没有独立原图。论文图版结果不计入 Canvas 图像实验。
 
 这里的“论文图版”仍经过论文制作时的缩放或 JPEG 编码，不能等同于作者处理时的原始数据。提取时不重新截屏、不调整对比度、不缩放。图 5 中三幅图、图 6 中三幅图的裁剪坐标及来源页码记录在 \texttt{code/evidence/manifest.json}，源 PDF 和每个输入均保存 SHA-256。原文二值结果只放在参照目录，不进入阈值计算。
 
 \begin{table}[H]\centering\small
-\caption{实验输入清单。P 表示论文内嵌图版，N 表示课程原图。}\input{tables/inputs.tex}
+\caption{分割实验输入清单。P 为论文图版；N 为本地输入，其中七幅与 Canvas 附件内容一致。}\input{tables/inputs.tex}
 \end{table}
 
 \subsection{统一处理与评价}
@@ -234,16 +244,19 @@ H_0(t)+H_1(t)=-\sum_{i\le t}\frac{p_i}{\omega_0}\log\frac{p_i}{\omega_0}
 \end{equation}
 忽略空类别；出现并列最大值时取最小阈值。基线与原文阈值的对照可以提示输入及实现差异，但不利用原文数值反向拟合参数。
 
-\section{论文二值分割实验与原文比较}
+\clearpage
+\section{Canvas 图像的主实验}
 \begin{table}[H]\centering\small
-\caption{二值阈值对照。O/K/B 分别指 Otsu、Kapur、边界均值。最后一列只在同一本次输入上比较本次边界阈值与原文边界阈值。}
-\resizebox{\linewidth}{!}{\input{tables/paper_results.tex}}
+\caption{七幅 Canvas 实验图在固定 $T=40$ 下的二值结果。}\input{tables/native_results.tex}
 \end{table}
-原文图 11--16 对六幅图给出的边界阈值依次为 90、122、107、148、42、194。本次采用固定 $T=40$，不要求所有图的边界灰度都恰好形成单峰。接下来的图同时给出边界均值和主峰：它们出现分歧时，正说明选用哪个统计量也是需要说明的实验设置。
-
-数值上，6 幅图的平均绝对阈值差为 5.98。Lena、神经细胞及组织图取得相近的阈值范围。印刷文字的 Otsu 也由论文 147 变为本次 126，说明仅比较论文方法的偏差不足以判断复现是否正确。Kapur 在狒狒图中的差异同样不能凭视觉猜测归因。本实验保留这些差异，将图版和未公开参数视为尚未消除的复现条件。
-
-@@CASES@@
+\img[0.87\linewidth]{native_overview_1}{Canvas 中的 Lena、狒狒、指纹和头部 CT；每行依次为原图、Otsu、Kapur、边界均值分割。}
+\clearpage
+\img[0.94\linewidth]{native_overview_2}{Canvas 中的腿部 CT、手写文字和米粒；列顺序同上。}
+\begin{table}[H]\centering\small
+\caption{Canvas 图像与原文对应场景的阈值比较；O/K/B 分别为 Otsu、Kapur 和边界均值。}
+\input{tables/canvas_vs_paper.tex}
+\end{table}
+Lena、狒狒可和原文图 11、12 比较，但不能假设输入像素一致。课程手写字不是原文的印刷文字；米粒和指纹也不硬配原文阈值。头、腿部 CT 分别与原文图 23、20 作结构对照，两幅 CT 的二值结果只作统一基线。
 
 \clearpage
 \section{CT 多阈值实验}
@@ -316,7 +329,7 @@ Lena 在所选三个门限附近变化较小，而狒狒随着门限提高出现
 为了拆开“找点”和“估计灰度”的作用，比较五种定义：联合条件加插值；联合条件但直接平均其唯一像素端点；仅取 $g\ge40$ 的像素灰度均值；仅取零交叉所涉唯一端点的灰度均值；仅零交叉但仍做亚像素插值。后两项均保留边界单元检查，移除梯度门限。端点去重后每个像素统计一次；完整方法则每条唯一网格边统计一个插值点，所以权重方式也有所不同。
 
 \begin{table}[H]\centering\footnotesize
-\caption{部分图像的消融结果，变化比例均相对联合条件加插值。完整 16 幅结果保存在 CSV。}
+\caption{部分图像的消融结果，变化比例均相对联合条件加插值。完整结果保存在 CSV。}
 \resizebox{\linewidth}{!}{\input{tables/ablation.tex}}
 \end{table}
 神经细胞的完整方法阈值为 47.40，仅零交叉加插值降至 24.34；组织图则由 196.30 上升至 207.24，掩膜变化达到 42.24\%。这说明零交叉的噪声与纹理响应可以改变灰度统计，方向也取决于图像内容。
@@ -391,17 +404,19 @@ Lena 在所选三个门限附近变化较小，而狒狒随着门限提高出现
 
 \clearpage
 \appendix
-\section{课程原图的补充结果}
+\section{论文图版的补充逐图对照}
 \begin{table}[H]\centering\small
-\caption{8 幅课程原图在固定 $T=40$ 下的二值结果。}\input{tables/native_results.tex}
+\caption{六幅论文图版的二值阈值。O/K/B 分别指 Otsu、Kapur、边界均值。最后一列在同一幅输入上比较采用本次边界阈值和原文边界阈值时的像素变化比例。}
+\resizebox{\linewidth}{!}{\input{tables/paper_results.tex}}
 \end{table}
-\img[0.87\linewidth]{native_overview_1}{课程 Lena、狒狒、指纹和头部 CT；每行依次为原图、Otsu、Kapur、边界均值分割。}
+原文图 11--16 给出的边界阈值依次为 90、122、107、148、42、194。本次固定 $T=40$，边界均值和边界直方图主峰可能相差较大，因此在逐图结果中同时标出。
+
+六幅图的边界阈值平均绝对差为 5.98。Lena、神经细胞及组织图取得相近的阈值范围。印刷文字的 Otsu 阈值也由原文 147 变为本次 126，说明差异还涉及图像版本或实现细节。狒狒图中 Kapur 阈值差异的具体来源尚未确定。
+
+@@CASES@@
 \clearpage
-\img[0.94\linewidth]{native_overview_2}{课程腿部 CT、圆片、手写文字和米粒；列顺序同上。}
-
-课程 Lena 的边界均值为 109.58，而论文图版为 86.84；课程腿部 CT 为 74.33，论文图版为 119.89。这些同场景图像的灰度分布不同，不能据此认定算法具有随机性。指纹与手写图中均值和主峰较接近；圆片的 Kapur 阈值明显高于均值，非均匀背景下的类别分配也相应改变。CT 的单一均值在这里仅作统一基线，实际结构分离使用前文多阈值实验。
-
-\clearpage\section{文件与复现说明}
+\section{文件与复现说明}
+@@LOCAL_EXTRA@@
 \begin{itemize}
 \item \texttt{boundary.py}：导数、联合条件、边界单元、插值、均值、主峰、多阈值和两个基线。
 \item \texttt{prepare\_inputs.py}：解压课程图像、从 PDF 提取原图图版、保存来源记录。

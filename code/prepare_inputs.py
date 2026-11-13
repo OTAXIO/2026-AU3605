@@ -32,6 +32,12 @@ NATIVE_NAMES = {
     '22.bmp': 'head', '23.bmp': 'leg', '40.gif': 'disks',
     '6.jpg': 'handwriting', '8_gray.bmp': 'rice',
 }
+# Canvas file 14103189 uses numbered filenames. Normalize to the same
+# local filenames as the course copy; membership, not naming, sets coverage.
+CANVAS_NAMES = {
+    '1.bmp':'1_gray.bmp', '2.jpg':'6.jpg', '3.bmp':'8_gray.bmp',
+    '4.bmp':'13.bmp', '5.bmp':'14.bmp', '6.bmp':'22.bmp', '7.bmp':'23.bmp',
+}
 
 
 def sha256(path):
@@ -48,11 +54,20 @@ def prepare():
     else:
         shutil.copyfile(pdf, CODE/'references'/'Wang_Bai_2003.pdf')
     archive = next(ASSIGNMENT.glob('*.zip'), None)
+    archive_names = {}
     if archive:
         with zipfile.ZipFile(archive) as z:
             for item in z.infolist():
-                if not item.is_dir():
-                    (CODE/'inputs'/Path(item.filename).name).write_bytes(z.read(item))
+                original = Path(item.filename).name
+                name = CANVAS_NAMES.get(original,original)
+                if not item.is_dir() and name in NATIVE_NAMES:
+                    if name in archive_names:
+                        raise ValueError(f'Duplicate input in image archive: {name}')
+                    (CODE/'inputs'/name).write_bytes(z.read(item))
+                    archive_names[name] = original
+        missing = set(CANVAS_NAMES.values()) - archive_names.keys()
+        if missing:
+            raise ValueError(f'Missing required course image files: {sorted(missing)}')
     reader = PdfReader(pdf)
     noise = CODE/'inputs'/'paper_noise'
     noise.mkdir(exist_ok=True)
@@ -78,8 +93,12 @@ def prepare():
                              grayscale='Already grayscale; no resizing.'))
     for file, name in NATIVE_NAMES.items():
         target = CODE/'inputs'/file
+        if name=='disks' and (not target.is_file() or (archive and file not in archive_names)):
+            continue
         image = Image.open(target)
-        manifest.append(dict(id='native_'+name, name=name, source='Course image archive',
+        manifest.append(dict(id='native_'+name, name=name,
+                             source='Local extra image' if name=='disks' else 'Course image archive',
+                             canvas_filename=next((k for k,v in CANVAS_NAMES.items() if v==file),None),
                              file=target.relative_to(CODE).as_posix(), size=list(image.size),
                              sha256=sha256(target), mode=image.mode,
                              grayscale='Pillow RGB to L: round(0.299R+0.587G+0.114B); GIF decoded via RGB. No resizing.'))

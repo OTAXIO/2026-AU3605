@@ -339,10 +339,10 @@ def published_ct_figure():
 
 
 def native_overviews(results):
-    keys=[k for k in results if k.startswith('native_')]
+    keys=[k for k in results if k.startswith('native_') and k!='native_disks']
     for idx in range(2):
         selected=keys[idx*4:(idx+1)*4]
-        fig,axs=plt.subplots(4,4,figsize=(10.3,10.0),layout='constrained')
+        fig,axs=plt.subplots(len(selected),4,figsize=(10.3,2.5*len(selected)),layout='constrained')
         for i,key in enumerate(selected):
             d=results[key];f=d['f'];r=d['row']
             panel(axs[i,0],f,LABELS[d['item']['name']]+' / input')
