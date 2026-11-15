@@ -1,6 +1,6 @@
 """Run all experiments, export CSV/NPZ/masks, and rebuild report figures.
 
-From work: python code/run_experiments.py
+From the project root: python code/run_experiments.py
 No published result or threshold is used by any threshold-selection function.
 """
 from pathlib import Path
@@ -23,7 +23,7 @@ from boundary import (derivatives, sample_from_fields, boundary_samples, otsu,
 CODE=Path(__file__).resolve().parent
 WORK=CODE.parent
 DATA=CODE/'data'
-FIG=WORK/'report'/'figures'
+FIG=(WORK/'report' if (WORK/'report').is_dir() else CODE/'output')/'figures'
 T_BASE=40.
 T_VALUES=[0,10,20,40,60,80,100,120,140,160,180,200,240,300,400,600]
 PAPER_THRESHOLDS={
@@ -31,7 +31,7 @@ PAPER_THRESHOLDS={
     'characters':(147,167,148),'nerve':(67,88,42),'tissue':(205,185,194)}
 LABELS={'girl':'Lena / girl','baboon':'Baboon','goldhill':'Goldhill',
         'characters':'Characters','nerve':'Nerve cell','tissue':'Nervous tissue',
-        'leg':'Leg CT','head':'Head CT','fingerprint':'Fingerprint','disks':'Disks',
+        'leg':'Leg CT','head':'Head CT','fingerprint':'Fingerprint',
         'handwriting':'Handwriting','rice':'Rice'}
 plt.rcParams.update({'font.family':'DejaVu Sans','font.size':9,
                      'axes.spines.top':False,'axes.spines.right':False,
@@ -339,7 +339,7 @@ def published_ct_figure():
 
 
 def native_overviews(results):
-    keys=[k for k in results if k.startswith('native_') and k!='native_disks']
+    keys=[k for k in results if k.startswith('native_')]
     for idx in range(2):
         selected=keys[idx*4:(idx+1)*4]
         fig,axs=plt.subplots(len(selected),4,figsize=(10.3,2.5*len(selected)),layout='constrained')

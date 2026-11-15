@@ -130,7 +130,13 @@ def cluster_thresholds(values, k, smooth=2., distance=25):
     if values.size == 0 or k < 1:
         raise ValueError('Nonempty samples and k>=1 are required.')
     h = ndi.gaussian_filter1d(histogram(values), smooth, mode='nearest')
-    peaks, props = find_peaks(h, distance=distance, prominence=max(h.max()*.005, 1e-12))
+    # find_peaks never reports the first or last bin, so a cluster sitting at
+    # gray level 0 or 255 would be lost. Pad one zero on each side for peak
+    # detection only; the padding never enters the clusters or their means.
+    padded = np.pad(h, 1)
+    peaks, props = find_peaks(padded, distance=distance,
+                              prominence=max(h.max()*.005, 1e-12))
+    peaks = peaks - 1
     if len(peaks) < k:
         raise ValueError(f'Only {len(peaks)} histogram peaks found for k={k}.')
     chosen = np.sort(peaks[np.argsort(props['prominences'], kind='stable')[-k:]])

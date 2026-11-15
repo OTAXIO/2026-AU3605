@@ -12,7 +12,18 @@ from PIL import Image
 from pypdf import PdfReader
 
 CODE = Path(__file__).resolve().parent
-ASSIGNMENT = CODE.parent.parent
+
+
+def find_materials():
+    # The paper PDF and the course image ZIP are looked up one or two levels
+    # above the code directory; the first directory holding a ZIP is used.
+    for d in (CODE.parent, CODE.parent.parent):
+        if any(d.glob('*.zip')):
+            return d
+    return CODE.parent.parent
+
+
+ASSIGNMENT = find_materials()
 
 PAPER_CROPS = {
     'girl': (5, 0, (0, 0, 282, 282)),
@@ -29,7 +40,7 @@ PAPER_CROPS = {
 NOISE_BOXES = [(x+2, 2, x+222, 226) for x in (0, 240, 480, 720)]
 NATIVE_NAMES = {
     '1_gray.bmp': 'girl', '13.bmp': 'baboon', '14.bmp': 'fingerprint',
-    '22.bmp': 'head', '23.bmp': 'leg', '40.gif': 'disks',
+    '22.bmp': 'head', '23.bmp': 'leg',
     '6.jpg': 'handwriting', '8_gray.bmp': 'rice',
 }
 # Canvas file 14103189 uses numbered filenames. Normalize to the same
@@ -93,15 +104,13 @@ def prepare():
                              grayscale='Already grayscale; no resizing.'))
     for file, name in NATIVE_NAMES.items():
         target = CODE/'inputs'/file
-        if name=='disks' and (not target.is_file() or (archive and file not in archive_names)):
-            continue
         image = Image.open(target)
         manifest.append(dict(id='native_'+name, name=name,
-                             source='Local extra image' if name=='disks' else 'Course image archive',
+                             source='Course image archive',
                              canvas_filename=next((k for k,v in CANVAS_NAMES.items() if v==file),None),
                              file=target.relative_to(CODE).as_posix(), size=list(image.size),
                              sha256=sha256(target), mode=image.mode,
-                             grayscale='Pillow RGB to L: round(0.299R+0.587G+0.114B); GIF decoded via RGB. No resizing.'))
+                             grayscale='Pillow RGB to L: round(0.299R+0.587G+0.114B). No resizing.'))
     # Original published binary result panels: read-only visual evidence.
     results = CODE/'references'/'published_results'
     results.mkdir(exist_ok=True)
