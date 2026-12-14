@@ -1,0 +1,25 @@
+% !TeX program = xelatex
+% Overleaf: XeLaTeX, main.tex
+\documentclass[UTF8,a4paper,11pt,fontset=fandol]{ctexart}
+\usepackage[top=2.1cm,bottom=2.1cm,left=2.1cm,right=2.1cm]{geometry}
+\usepackage[cmex10]{amsmath}
+\usepackage{amssymb,graphicx,booktabs,float,array,caption,xcolor,hyperref}
+\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,SlantedFont=lmroman10-italic.otf]
+\setmonofont{lmmono10-regular.otf}[AutoFakeBold=1.5]
+\DeclareFontShape{OMX}{cmex}{m}{n}{<-> cmex10}{}
+\hypersetup{colorlinks=true,linkcolor=blue!40!black,citecolor=blue!40!black,urlcolor=blue!40!black}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\linespread{1.1}
+\setcounter{tocdepth}{1}
+\newcommand{\img}[3][\linewidth]{\begin{figure}[H]\centering\includegraphics[width=#1]{figures/#2.pdf}\caption{#3}\end{figure}}
+\newcommand{\person}{\underline{\makebox[1.7cm]{}}\quad\underline{\makebox[3.1cm]{}}}
+\title{数字图像处理与模式分析\\课程大作业二\\[0.3em]
+\large 彩色眼底图像的归一化、血管去除与正常背景重构}
+\author{\small 姓名与学号\quad\person\qquad\person\\[.4em]\small\phantom{姓名与学号}\quad\person\qquad\person}
+\date{2026年12月14日}
+\begin{document}
+\maketitle
+\input{sections/body.tex}
+\end{document}
