@@ -38,7 +38,7 @@ def main():
             put(folder,'truth',y);put(folder,'undilated',zr)
         if i%20==0:print(k,flush=True)
     if not metrics:return
-    savecsv(out/'D'/'repair.csv',metrics)
+    savecsv(out/'C'/'repair.csv',metrics)
     for case in ['original','dilate1']:
         print(case,{k:round(float(np.mean([m[k] for m in metrics if m['method']==case])),4) for k in metrics[0] if k not in ['key','method']})
 if __name__=='__main__':main()
