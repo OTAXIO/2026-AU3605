@@ -7,9 +7,13 @@ base=Path('reference')
 idr=base/'大作业二-视盘标注'
 drive=base/'大作业二-血管抽取DRIVE'
 hrf=base/'大作业二-血管分割all_retina_images'
+if not hrf.exists() and (base/'大作业二-血管分割all retina images').exists():
+    hrf=base/'大作业二-血管分割all retina images'
 imgs={p.stem:p for p in idr.rglob('IDRiD_*.jpg')}
 for p in drive.glob('*/images/*.tif'):imgs['D'+p.name[:2]]=p
-for p in (hrf/'images').glob('*.jpg'):imgs['H'+p.stem]=p
+if (hrf/'images').exists():
+    for p in (hrf/'images').iterdir():
+        if p.suffix.lower()=='.jpg':imgs['H'+p.stem]=p
 def coords(t):
     return {r[0]:[float(x) for x in r[1:3]] for r in list(csv.reader(next(idr.glob('*'+t+'*.csv')).open()))[1:] if r[0]}
 od,fo=(coords('OD'),coords('Fovea')) if idr.exists() else ({},{})
@@ -80,7 +84,10 @@ def prepare_split():
         assert {hashes[k] for k in training}.isdisjoint(hashes[k] for k in val)
         folds.append(dict(fold=i,train=training,val=val))
         for k in val:assignment[hashes[k]]=i
-    normals=sorted('D'+p.name[:2] for p in next(base.glob('*正常*')).rglob('*.tif'))
+    normal_dir=next(base.glob('*正常*'),None)
+    if normal_dir is None:
+        raise FileNotFoundError('Missing reference/*正常* directory; see DATA_SOURCES.md')
+    normals=sorted('D'+p.name[:2] for p in normal_dir.rglob('*.tif'))
     hold=['D37','D38','D39','D40']
     fit=[k for k in normals if k not in hold]
     hrf_keys=sorted(k for k in imgs if k.startswith('H'))

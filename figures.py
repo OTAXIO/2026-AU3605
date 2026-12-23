@@ -20,15 +20,17 @@ def finish(fig,name):
 def src(k):return np.load(cache/(k+'.npz'))['im']
 def get(k,name):return read(out/'pipeline'/k/(name+'.png'))
 def grid(name,rows,labels,side=2,keys=None):
-    n=len(rows);m=len(labels)
-    fig,axs=plt.subplots(n,m,figsize=(m*side,n*side),squeeze=False,gridspec_kw=dict(wspace=.028,hspace=.035))
+    n=len(rows);m=len(rows[0])
+    per_cell=bool(labels) and isinstance(labels[0],(list,tuple))
+    fig,axs=plt.subplots(n,m,figsize=(m*side,n*side),squeeze=False,gridspec_kw=dict(wspace=.028,hspace=.16 if per_cell else .035))
     for i,row in enumerate(rows):
         for j,z in enumerate(row):
             ax=axs[i,j];ax.set_xticks([]);ax.set_yticks([])
             for sp in ax.spines.values():sp.set_visible(False)
             if z.ndim==2:ax.imshow(z,cmap='inferno',vmin=0,vmax=45)
             else:ax.imshow(z[:,:,::-1])
-            if i==0:ax.set_title(labels[j],fontsize=10,pad=5)
+            if per_cell:ax.set_title(labels[i][j],fontsize=10,pad=5)
+            elif i==0:ax.set_title(labels[j],fontsize=10,pad=5)
             if j==0 and keys:ax.set_ylabel(keys[i],fontsize=9)
     finish(fig,name)
 def marked(k,truth=True):
@@ -37,7 +39,7 @@ def marked(k,truth=True):
     if truth:
         for q in b['q']:cv.circle(im,tuple((q*2).round().astype(int)),12,(0,255,255),3)
     return im
-grid('overview',[[read(out/'B'/'reference.png'),marked('IDRiD_024',False),get('IDRiD_024','aligned')],[get('IDRiD_024',n) for n in ['normalized','vessels','repaired']]],['(a) 参考图','(b) 两中心','(c) 对齐结果'])
+grid('overview',[[read(out/'B'/'reference.png'),marked('IDRiD_024',False),get('IDRiD_024','aligned')],[get('IDRiD_024',n) for n in ['normalized','vessels','repaired']]],[['(a) 参考图','(b) 两中心','(c) 对齐结果'],['(d) 颜色归一化','(e) 血管分割','(f) 去血管填充']])
 grid('loc',[[marked(k) for k in ['IDRiD_301','IDRiD_024','IDRiD_035','IDRiD_015']]],['IDRiD 301','IDRiD 024','IDRiD 035','IDRiD 015'])
 def learning(module):
     if module=='A':

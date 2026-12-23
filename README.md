@@ -1,6 +1,6 @@
 # AU3605_DIP_finalproject · 眼底图像预处理与异常检测
 
-本轮训练与独立评估已完成（2026-12-14）。下文列出本轮结果。本地完整版报告位于 report_revision_20261214/build/Project2-新版实验报告.pdf。
+本轮训练与独立评估已完成（2026-12-14）。下文列出本轮结果。公开版报告位于 `report_revision_20261214/build/main.pdf`，本地完整版报告位于 `report_revision_20261214/build/Project2-新版实验报告.pdf`。
 
 ## A–D 分工
 

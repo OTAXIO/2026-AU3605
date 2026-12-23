@@ -74,7 +74,11 @@ def decode(logits):
     norm=wt.sum((2,3)).clamp_min(1e-9)
     return torch.stack(((wt.sum(2)*grid).sum(2)/norm,(wt.sum(3)*grid).sum(2)/norm),-1)*4
 def logits_a(m,x):
-    return (m(x)+m(x.flip(3)).flip(3))*.5
+    # Output grid covers 4*k in [0, 252], while training flips around x=127 (254-x),
+    # so flipped logits sit half a grid cell right of raw flip(3).
+    z=m(x.flip(3)).flip(3)
+    z=torch.cat((z[...,:1],.5*(z[...,:-1]+z[...,1:])),-1)
+    return .5*(m(x)+z)
 @torch.no_grad()
 def predict_a(m,x):
     return decode(logits_a(m,x))

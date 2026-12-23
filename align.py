@@ -12,7 +12,7 @@ def image(k):
 def apply(m,p):return cv.transform(np.array([p],np.float64),m)[0]
 def similarity(p,t):
     u=p[1]-p[0]; v=t[1]-t[0]
-    flip=np.diag([np.sign(u[0]*v[0]),1.])
+    flip=np.diag([1. if u[0]*v[0]>=0 else -1.,1.])
     a,b=flip@u
     mat=np.array([[v[0],-v[1]],[v[1],v[0]]])@np.array([[a,b],[-b,a]])@flip/(u@u)
     return np.column_stack((mat,t[0]-mat@p[0]))
@@ -22,7 +22,9 @@ def cdf(a):
     counts=np.bincount(a,minlength=256)
     return counts.cumsum()/counts.sum()
 def moment(a,b):
-    return np.clip(np.rint((a.astype(float)-a.mean())*(b.std()/a.std())+b.mean()),0,255).astype('uint8')
+    std=a.std()
+    scale=b.std()/std if std>1e-6 else 0.0
+    return np.clip(np.rint((a.astype(float)-a.mean())*scale+b.mean()),0,255).astype('uint8')
 def color(x,v,reference):
     a=x[v]; b=reference
     lin=np.zeros_like(x);hm=np.zeros_like(x)

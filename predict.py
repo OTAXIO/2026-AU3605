@@ -75,7 +75,10 @@ if __name__=='__main__':
     args=parser.parse_args();m=Predictor()
     if args.challenge:challenge(m)
     else:
-        im=read(args.input);h,w=im.shape[:2]
+        if args.input is None:parser.error('--input is required unless --challenge is set')
+        im=read(args.input)
+        if im is None:raise FileNotFoundError(f'Unable to read image: {args.input}')
+        h,w=im.shape[:2]
         if w>900:im=cv.resize(im,(832,round(832*h/w)),interpolation=cv.INTER_AREA)
         a,T,p=m.run(im);args.output.mkdir(parents=True,exist_ok=True)
         for k,val in a.items():put(args.output,k,val.astype('uint8') if k=='residual' else val)

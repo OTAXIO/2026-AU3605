@@ -51,10 +51,12 @@ def train():
     for ep in range(len(history),epochs):
         losses=[];m.train()
         # Each of the 68 training images supplies four random patches every epoch.
-        for indices in rng.permutation(np.tile(np.arange(len(data)),4)).reshape(-1,8):
+        order=rng.permutation(np.tile(np.arange(len(data)),4))
+        for start_i in range(0,len(order),8):
+            indices=order[start_i:start_i+8]
             batch=tensor(np.stack([crop(i) for i in indices]))
             x,y,v=batch[:,:2],batch[:,2:3],batch[:,3:]
-            x=x*(.8+torch.rand(8,2,1,1,device=device)*.4)+.1*torch.randn(8,2,1,1,device=device)
+            x=x*(.8+torch.rand(len(indices),2,1,1,device=device)*.4)+.1*torch.randn(len(indices),2,1,1,device=device)
             with amp():z=m(x.contiguous(memory_format=torch.channels_last))
             p=z.sigmoid()
             bce=(F.binary_cross_entropy_with_logits(z,y,reduction='none')*v).sum()/v.sum()
