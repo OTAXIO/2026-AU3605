@@ -1,4 +1,7 @@
-"""Training-only by default. Evaluation is a separate, explicit invocation."""
+"""Training-only by default. Evaluation is a separate, explicit invocation.
+
+--weights rebuilds every downstream product from the released weights without training.
+"""
 from pathlib import Path
 from datetime import datetime
 import os, subprocess, sys, json, csv, time
@@ -9,9 +12,12 @@ root=Path(__file__).resolve().parent
 os.chdir(root)
 results=root/'results'
 stages=[f'train_a.py {i}' for i in range(1,6)]+['train_c.py','align.py','segment.py','repair.py','pca.py']
+from_weights=[f'train_a.py {i} --weights' for i in range(1,6)]+['align.py','segment.py','repair.py','pca.py']
 evaluation=['align.py --evaluate','segment.py --evaluate','repair.py --evaluate','pca.py --evaluate']
 def start():
     evaluate='--evaluate' in sys.argv
+    weights='--weights' in sys.argv
+    if evaluate and weights:raise SystemExit('Run --weights first, then --evaluate.')
     state_path=results/('evaluation_status.json' if evaluate else 'training_status.json')
     resume='--resume' in sys.argv
     for name in ['training','evaluation']:
@@ -22,12 +28,12 @@ def start():
         if psutil.pid_exists(prior['pid']) or psutil.pid_exists(prior.get('child',prior['pid'])) or recent:
             raise SystemExit(f"{name} is already running; refusing to start another copy.")
     if evaluate:current_run.require_current()
-    state=dict(pid=os.getpid(),start=datetime.now().isoformat(),stages=evaluation if evaluate else stages,done=[])
+    state=dict(pid=os.getpid(),start=datetime.now().isoformat(),stages=evaluation if evaluate else from_weights if weights else stages,done=[],split=current_run.split_hash())
     if resume:
         previous=json.loads(state_path.read_text())
         if previous['status']=='completed':raise SystemExit('Already complete.')
         if previous['stages']!=state['stages']:raise SystemExit('Stage layout changed.')
-        if (results/'split.json').stat().st_mtime>datetime.fromisoformat(previous['start']).timestamp():
+        if current_run.split_changed(previous):
             raise SystemExit('Data split changed; refusing to restore incompatible checkpoints.')
         if evaluate and previous['start']<current_run.status('training')['updated']:
             raise SystemExit('Training changed; start a new evaluation.')
@@ -49,7 +55,7 @@ def start():
                 code=child.wait()
                 state.pop('child')
                 if code:raise subprocess.CalledProcessError(code,args)
-            if step=='train_a.py 5':
+            if step.startswith('train_a.py 5'):
                 rows=[]
                 for i in range(1,6):
                     with (results/'A'/f'fold{i}'/'metrics.csv').open() as f:rows.extend(csv.DictReader(f))

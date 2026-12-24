@@ -39,7 +39,7 @@ def marked(k,truth=True):
     if truth:
         for q in b['q']:cv.circle(im,tuple((q*2).round().astype(int)),12,(0,255,255),3)
     return im
-grid('overview',[[read(out/'B'/'reference.png'),marked('IDRiD_024',False),get('IDRiD_024','aligned')],[get('IDRiD_024',n) for n in ['normalized','vessels','repaired']]],[['(a) 参考图','(b) 两中心','(c) 对齐结果'],['(d) 颜色归一化','(e) 血管分割','(f) 去血管填充']])
+grid('overview',[[read(out/'B'/'reference.png'),marked('IDRiD_024',False),get('IDRiD_024','aligned')],[get('IDRiD_024',n) for n in ['normalized','vessels','repaired']]],[['(a) 参考图','(b) 原图与两中心','(c) 对齐结果'],['(d) 颜色归一化','(e) 血管分割','(f) 去血管填充']])
 grid('loc',[[marked(k) for k in ['IDRiD_301','IDRiD_024','IDRiD_035','IDRiD_015']]],['IDRiD 301','IDRiD 024','IDRiD 035','IDRiD 015'])
 def learning(module):
     if module=='A':
@@ -67,7 +67,9 @@ def learning(module):
         else:
             ax.plot(df.epoch,df.val_dice,color=teal);ax.set_ylabel('验证集 Dice')
     finish(fig,module+'curve')
-learning('A');learning('C')
+# Weight-only reruns have no epoch history to plot.
+if (out/'A'/'fold1'/'history.csv').exists():learning('A')
+if (out/'C'/'history.csv').exists():learning('C')
 fig,axes=plt.subplots(1,2,figsize=(7.3,2.3),layout='constrained')
 target=np.array(json.loads((out/'B'/'reference.json').read_text())['points'])
 for i,ax in enumerate(axes):
@@ -124,4 +126,16 @@ grid('candidates',[[get(k,n) for n in ['repaired','candidate','contrast','binary
      ['修复图','残差候选','邻域筛选','形态学清理','轮廓叠加'],keys=keys)
 grid('basis',[[read(out/'D'/f'repaired_component{j:02d}.png') for j in range(i,i+4)] for i in (1,5,9)],
      ['第 1 列','第 2 列','第 3 列','第 4 列'],keys=['1–4','5–8','9–12'])
-
+scores=pd.read_csv(out/'D'/'evaluation_scores.csv');residuals=pd.read_csv(out/'D'/'evaluation_residuals.csv')
+fig,axes=plt.subplots(1,2,figsize=(7.2,2.3),layout='constrained')
+ax=axes[0];bins=np.linspace(0,np.log1p(scores.score.max())+.1,40)
+for group,col,lab in [('IDRiD',blue,'IDRiD 来源'),('normal_val',red,'正常验证')]:
+    v=np.log1p(scores[scores.group==group].score)
+    ax.hist(v,bins=bins,color=col,alpha=.8,label=f'{lab}（{len(v)}）')
+ax.axvline(np.log1p(5.5),ls='--',color='#838383',lw=.9);ax.set_yscale('log')
+ax.set(xlabel='log(1 + 保留像素数)',ylabel='图像数');ax.legend(fontsize=8)
+for name,col,lab in [('normalized',blue,'保留血管'),('repaired',teal,'去除血管')]:
+    t=residuals[(residuals.group=='normal_val')&(residuals.method==name)].groupby('components').mae.mean()
+    axes[1].plot(t.index,t,'.-',color=col,label=lab)
+axes[1].set(xlabel='PCA 分量数',ylabel='正常验证 MAE／灰度级');axes[1].legend(fontsize=8)
+finish(fig,'independent_summary')

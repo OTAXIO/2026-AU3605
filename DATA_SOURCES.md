@@ -2,7 +2,7 @@
 
 ## HRF 血管分割数据
 
-请从 [FAU 官方项目页](https://www5.cs.fau.de/research/data/fundus-images/) 获取 HRF 数据。复跑时按原目录结构放入本地 reference/大作业二-血管分割all_retina_images/；原图、标注和视野掩膜对应 images/、manual1/、mask/。数据许可见 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。数据文件未随此仓库发布。
+请从 [FAU 官方项目页](https://www5.cs.fau.de/research/data/fundus-images/) 获取 HRF 数据。复跑时按原目录结构放入本地 reference/大作业二-血管分割all_retina_images/（或课程压缩包原名 `大作业二-血管分割all retina images/`）；原图、标注和视野掩膜对应 images/、manual1/、mask/。数据许可见 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。数据文件未随此仓库发布。
 
 ## 未随公开仓库分发
 

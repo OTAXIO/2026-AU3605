@@ -62,9 +62,14 @@ def train(fold):
     # Final EMA is fixed before looking at out-of-fold scores.
     torch.save(ema.state_dict(),path/'final.pt')
     dump(path/'final.json',row)
+    export(fold,ema)
+@torch.no_grad()
+def export(fold,net):
+    """Write out-of-fold predictions and pixel errors of one fold from its final weights."""
+    path=out/'A'/f'fold{fold}'
     keys=[k for k in s['IDRiD'] if s['fold_for'][k]==fold]
     xx,_=batch(keys)
-    pred=torch.cat([predict_a(ema,t) for t in xx.split(24)]).cpu().numpy()
+    pred=torch.cat([predict_a(net,t) for t in xx.split(24)]).cpu().numpy()
     np.savez(path/'oof.npz',keys=keys,pred=pred)
     metrics=[]
     for k,p in zip(keys,pred):
@@ -76,4 +81,6 @@ def train(fold):
         metrics.append(dict(key=k,fold=fold,od_px=err[0],fo_px=err[1],od_nme=err[0]/distance,fo_nme=err[1]/distance))
     savecsv(path/'metrics.csv',metrics)
 if __name__=='__main__':
-    train(int(sys.argv[1]))
+    fold=int(sys.argv[1])
+    if '--weights' in sys.argv:export(fold,model(True,True,fold))
+    else:train(fold)

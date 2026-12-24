@@ -1,6 +1,6 @@
 # AU3605_DIP_finalproject · 眼底图像预处理与异常检测
 
-本轮训练与独立评估已完成（2026-12-14）。下文列出本轮结果。公开版报告位于 `report_revision_20261214/build/main.pdf`，本地完整版报告位于 `report_revision_20261214/build/Project2-新版实验报告.pdf`。
+训练完成于 2026-12-14；修正定位翻转平均的半格偏移后，于 2026-12-24 用同一组权重重跑了全部下游步骤和评估。下文列出重跑结果。公开版报告位于 `report_revision_20261214/build/main.pdf`。
 
 ## A–D 分工
 
@@ -40,9 +40,11 @@
 ## 结果与复跑
 
 - DRIVE 独立测试 20 张：U-Net Dice 0.8068，黑帽 0.7200。
-- 定位 413 张折外平均误差：视盘 23.22、黄斑 49.19 原图像素。
-- IDRiD 按来源作代理标签：467 份 IDRiD（去重 459 份），另有 4 张正常验证图；AUC 分别为 0.7184 和 0.7168。不是病灶级或临床诊断结果。HRF 参与血管模型开发，不算全流程独立外测。
-- 复跑：从项目根目录执行 `python data.py` 准备数据；`python -u run.py` 训练；保留训练产物后用 `python run.py --evaluate` 独立评估。现有权重与结果已保存，只看报告无需重跑。
+- 定位 413 张折外平均误差：视盘 17.94、黄斑 45.66 原图像素。
+- IDRiD 按来源作代理标签：467 份 IDRiD（去重 459 份），另有 4 张正常验证图；AUC 分别为 0.7120 和 0.7102。不是病灶级或临床诊断结果。HRF 参与血管模型开发，不算全流程独立外测。
+- 用已有权重复跑（不训练）：在项目根目录依次执行 `python data.py`、`python run.py --weights`、`python run.py --evaluate`，再用 `python figures.py` 生成插图。没有可用显存时，先设置环境变量 `CUDA_VISIBLE_DEVICES=-1` 改用 CPU。
+- 从头训练：把上面的 `python run.py --weights` 换成 `python -u run.py`。
+- 处理单张图像：`python predict.py --input 图像路径 --output 输出目录`，输出对齐与颜色归一化图、血管掩膜、填充图、PCA 重构和异常掩膜。需要先完成 `--weights` 步骤。
 
 
 ## GitHub 仓库包含什么
